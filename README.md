@@ -9,7 +9,7 @@ Funmary のリポジトリ (組織 [funmary-app](https://github.com/funmary-app)
 - 同意は**リポジトリごとに 1 回**です。同じ人でも、別のリポジトリでは、もう一度同意を求めます
 - リポジトリの持ち主や組織のメンバーにも、ほかの人と同じく同意を求めます。求めないのは、Bot (Renovate など) の PR だけです
 - 記録は、リポジトリと人の ID で持ちます。リポジトリの名前を変えたり、移管したりしても、記録は切れません
-- 受け付けるのは、`wrangler.jsonc` の `ALLOWED_OWNERS` (カンマ区切り。今は `funmary-app`) の持ち主のリポジトリだけです。GitHub App は組織の外の人もログインできるように公開にするので、ほかの人が自分のリポジトリにインストールしても、そのリポジトリでは何もしません。fork して使うときは、自分の持ち主に替えます
+- 受け付けるのは、`cloudflare.config.ts` の `ALLOWED_OWNERS` (カンマ区切り。今は `funmary-app`) の持ち主のリポジトリだけです。GitHub App は組織の外の人もログインできるように公開にするので、ほかの人が自分のリポジトリにインストールしても、そのリポジトリでは何もしません。fork して使うときは、自分の持ち主に替えます
 
 ## 同意してもらう文面
 
@@ -37,11 +37,11 @@ pnpm test           # テスト
 pnpm build:check    # Cloudflare に送らずに、組み立てられるかを確かめる
 ```
 
-`wrangler.jsonc` を変えたら、`pnpm types` で `worker-configuration.d.ts` を作り直します。ブランチ、コミットメッセージ、PR の決まりは [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+Worker の設定は `cloudflare.config.ts` にあります。Worker の型 (`Env`) は、`pnpm typecheck` のたびに cf がこのファイルから `.cloudflare/types/` に作ります (Git の管理対象外)。エディターで型が古いときは `pnpm types` で作り直します。ブランチ、コミットメッセージ、PR の決まりは [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
 ## 最初の準備 (作者の操作)
 
-順番に行います。`wrangler.jsonc` の `secrets.required` にある秘密の値がそろうまで、Worker は反映できません。そのため、GitHub App を先に作り、秘密の値を置いてから反映します。
+順番に行います。`cloudflare.config.ts` の `bindings.secret()` にある秘密の値がそろうまで、Worker は反映できません。そのため、GitHub App を先に作り、最初の反映で秘密の値も一緒に置きます。
 
 Worker の URL は `https://license-agreement.<アカウントのサブドメイン>.workers.dev` です。サブドメインは、Cloudflare のダッシュボードの Workers & Pages で確かめられます。反映の前から URL は決まっているので、1 の GitHub App の設定にそのまま使えます。
 
@@ -72,24 +72,31 @@ Worker の URL は `https://license-agreement.<アカウントのサブドメイ
 
 ### 2. Worker の秘密の値と、最初の反映
 
-`pnpm exec wrangler login` でログインしてから、秘密の値を置きます。Worker がまだないときは、最初の `wrangler secret put` が「Worker を作るか」を聞くので、作ります (中身が空の Worker ができます)。
+`pnpm exec cf auth login` でログインします (cf は Wrangler のログインを使いません)。ログインで使えるアカウントが複数あるときは、`CLOUDFLARE_ACCOUNT_ID` で選びます。
+
+6 つの秘密の値を、`名前=値` の形で 1 つのファイル (Git の管理対象外の場所) に書きます。
 
 ```sh
-pnpm exec wrangler secret put GITHUB_APP_ID           # App の ID (App の設定画面の上にある数字)
-pnpm exec wrangler secret put GITHUB_APP_PRIVATE_KEY  # key-pkcs8.pem の中身 (BEGIN PRIVATE KEY の行から END の行まで)
-pnpm exec wrangler secret put GITHUB_WEBHOOK_SECRET   # 1 の Webhook secret
-pnpm exec wrangler secret put GITHUB_CLIENT_ID
-pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
-pnpm exec wrangler secret put SIGNING_KEY             # 推測できない長い文字列 (openssl rand -hex 32 など)
+GITHUB_APP_ID=...           # App の ID (App の設定画面の上にある数字)
+GITHUB_APP_PRIVATE_KEY=...  # key-pkcs8.pem の中身 (BEGIN PRIVATE KEY の行から END の行まで)
+GITHUB_WEBHOOK_SECRET=...   # 1 の Webhook secret
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+SIGNING_KEY=...             # 推測できない長い文字列 (openssl rand -hex 32 など)
 ```
 
-6 つの値を `名前=値` の形で 1 つのファイル (Git の管理対象外の場所) に書いておけば、`pnpm exec wrangler secret bulk <ファイル>` でまとめて置けます。値を変えたときも、ファイルを直して同じコマンドを打てば足ります。
+最初の反映では、このファイルを `--secrets-file` で渡し、Worker と秘密の値を一緒に置きます。続けて、D1 のマイグレーションを当てます。
+
+```sh
+pnpm exec cf deploy --secrets-file <ファイル>
+node scripts/apply-d1-migrations.mjs
+```
+
+次からは `pnpm run deploy` で、Worker の反映と D1 のマイグレーションをまとめて行います。秘密の値を 1 つだけ変えるときは `pnpm exec cf workers secrets update <名前> --worker license-agreement` を使います。
 
 秘密鍵のファイル (`key-pkcs8.pem` とダウンロードした鍵) は、置いたら手元から消します。
 
-6 つそろったら、`pnpm run deploy` で Worker と D1 のマイグレーションを反映します。
-
-D1 は、初めての反映のときに Wrangler が作ります (`wrangler.jsonc` に `database_id` は書きません)。対話のできる端末で反映すると、Wrangler が `wrangler.jsonc` に `database_id` を書き足すことがありますが、コミットせずに戻して構いません。次からの反映も、同じ D1 につながります。fork して自分のアカウントで動かすときも、同じ手順で D1 ができます。
+D1 は、初めての反映のときに cf が作ります (`cloudflare.config.ts` に D1 の ID は書きません)。次からの反映も、同じ名前の D1 につながります。`cf d1 migrations apply` は D1 の ID しか受け取らないので、`scripts/apply-d1-migrations.mjs` が名前から ID を引いて渡します。fork して自分のアカウントで動かすときも、同じ手順で D1 ができます。
 
 ### 3. 自動の反映と、必須の検査
 
@@ -97,10 +104,6 @@ D1 は、初めての反映のときに Wrangler が作ります (`wrangler.json
 2. このリポジトリの Settings で、環境 `production` を作り、secret の `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を置く。リポジトリの変数 (Variables) に `DEPLOY_ENABLED` (`true`) を置く。これで、main が変わるたびに反映される
 3. 対象のリポジトリの ruleset の必須の検査に「ライセンスへの同意」を足す (送り元を、作った GitHub App に限る)。このリポジトリの必須の検査は、「検査とテスト」、「コミットメッセージの検査」、「秘密情報の混入検査」、「ライセンスへの同意」
 4. 別のアカウントで試しに PR を開き、案内のコメントと同意の流れを確かめる。リポジトリの持ち主やメンバーにも同意を求めるので、作者も各リポジトリで 1 回同意する
-
-## Wrangler の後継 (cf CLI)
-
-Cloudflare は Wrangler の後継の CLI「cf」をオープンベータで出しています。cf の安定版が出たら移します (Issue で管理する)。
 
 ## ライセンス
 

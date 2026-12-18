@@ -1,12 +1,9 @@
+// 外部の人の PR で、ライセンスへの同意を求める Worker。URL は workers.dev (本番のドメインを公開しない)
 import { bindings, defineConfig } from 'cf/config';
 
-/**
- * This migration needs manual work. Resolve every TODO in this file, then remove the error below.
- */
-/**
- * TODO(@cloudflare): cf migrate: d1_databases.0: The options `migrations_dir` at `d1_databases.0` require manual migration.
- */
-throw new Error('Migration incomplete. Resolve every cf migrate TODO in `cloudflare.config.ts`.');
+// D1 の ID は書かない。cf deploy が、この名前の D1 を探してつなぎ、なければ作る。
+// マイグレーションは scripts/apply-d1-migrations.ts が、この名前から ID を引いて当てる
+export const D1_DATABASE_NAME = 'funmary-license-agreement';
 
 export default defineConfig({
 	worker: {
@@ -20,22 +17,17 @@ export default defineConfig({
 				enabled: true,
 			},
 		},
-		// TODO: wrangler.jsonc の vars の ALLOWED_OWNERS ('funmary-app') を移す。cf での書き方を確かめてから
 		env: {
+			// 受け付けるリポジトリの持ち主 (組織かユーザー)。カンマで区切る。fork して使うときは、自分の持ち主に替える
+			ALLOWED_OWNERS: bindings.text('funmary-app'),
+			// 秘密の値。cf workers secrets update で置く (README.md を参照)
 			GITHUB_APP_ID: bindings.secret(),
 			GITHUB_APP_PRIVATE_KEY: bindings.secret(),
 			GITHUB_WEBHOOK_SECRET: bindings.secret(),
 			GITHUB_CLIENT_ID: bindings.secret(),
 			GITHUB_CLIENT_SECRET: bindings.secret(),
 			SIGNING_KEY: bindings.secret(),
-			DB: bindings.d1({
-				name: 'funmary-license-agreement',
-				// TODO: wrangler.jsonc では id を書かず、反映のときに名前で探してつなぐ。cf で同じことができるかを確かめる
-				id: '00000000-0000-0000-0000-000000000000',
-			}),
+			DB: bindings.d1({ name: D1_DATABASE_NAME }),
 		},
-		/**
-		 * TODO(@cloudflare): cf migrate: The options `migrations_dir` at `d1_databases.0` require manual migration.
-		 */
 	},
 });
