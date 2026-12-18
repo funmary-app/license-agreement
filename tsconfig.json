@@ -1,5 +1,5 @@
 {
-	// Worker のコードと、そのテストを検査する。Worker の型は wrangler types が作った worker-configuration.d.ts から取る
+	// Worker のコードと、そのテストを検査する。Worker の型は cf workers types が作った .cloudflare/types から取る
 	"compilerOptions": {
 		"target": "es2024",
 		"lib": ["es2024"],
@@ -15,5 +15,5 @@
 		"skipLibCheck": true,
 		"types": []
 	},
-	"include": ["worker-configuration.d.ts", "src/**/*"]
+	"include": [".cloudflare/types", "src/**/*", "cloudflare.config.ts", "wrangler.config.ts"]
 }

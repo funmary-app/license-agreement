@@ -1,8 +1,7 @@
 pnpm-lock.yaml
 LICENSE-*
-worker-configuration.d.ts
+.cloudflare/
 .wrangler/
-dist/
 skills-lock.json
 .agents/
 .private/

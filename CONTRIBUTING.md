@@ -25,14 +25,14 @@ pnpm test
 
 ### よく使うコマンド
 
-| コマンド           | 内容                                                                    |
-| ------------------ | ----------------------------------------------------------------------- |
-| `pnpm dev`         | 手元で Worker を動かす                                                  |
-| `pnpm format`      | Prettier で整形する。`pnpm format:check` は確認だけ                     |
-| `pnpm typecheck`   | TypeScript 7 の `tsc` で型を検査する                                    |
-| `pnpm test`        | Vitest で単体テストを実行する                                           |
-| `pnpm build:check` | Cloudflare に送らずに、Worker を組み立てられるかを確かめる              |
-| `pnpm types`       | `wrangler.jsonc` を変えたあとに、`worker-configuration.d.ts` を作り直す |
+| コマンド           | 内容                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `pnpm dev`         | 手元で Worker を動かす                                                               |
+| `pnpm format`      | Prettier で整形する。`pnpm format:check` は確認だけ                                  |
+| `pnpm typecheck`   | TypeScript 7 の `tsc` で型を検査する                                                 |
+| `pnpm test`        | Vitest で単体テストを実行する                                                        |
+| `pnpm build:check` | Cloudflare に送らずに、Worker を組み立てられるかを確かめる                           |
+| `pnpm types`       | `cloudflare.config.ts` を変えたあとに、Worker の型 (`.cloudflare/types/`) を作り直す |
 
 ## 作業の流れ
 

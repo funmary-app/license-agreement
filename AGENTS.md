@@ -18,15 +18,15 @@ Funmary のリポジトリ (組織 funmary-app) で、PR の作者にライセ�
 
 ## コマンド
 
-| コマンド           | 内容                                                     |
-| ------------------ | -------------------------------------------------------- |
-| `pnpm install`     | 依存を入れる                                             |
-| `pnpm dev`         | 手元で動かす (秘密の値は `.dev.vars` に書く)             |
-| `pnpm format`      | Prettier で整形する                                      |
-| `pnpm typecheck`   | `tsc` (TypeScript 7)                                     |
-| `pnpm test`        | Vitest                                                   |
-| `pnpm build:check` | Cloudflare に送らずに、組み立てられるかを確かめる        |
-| `pnpm types`       | `wrangler.jsonc` から `worker-configuration.d.ts` を作る |
+| コマンド           | 内容                                                                  |
+| ------------------ | --------------------------------------------------------------------- |
+| `pnpm install`     | 依存を入れる                                                          |
+| `pnpm dev`         | 手元で動かす (秘密の値は `.dev.vars` に書く)                          |
+| `pnpm format`      | Prettier で整形する                                                   |
+| `pnpm typecheck`   | Worker の型を作ってから、`tsc` (TypeScript 7) で検査する              |
+| `pnpm test`        | Vitest                                                                |
+| `pnpm build:check` | Cloudflare に送らずに、組み立てられるかを確かめる                     |
+| `pnpm types`       | `cloudflare.config.ts` から `.cloudflare/types/` に Worker の型を作る |
 
 変更を終えたら、`pnpm format:check`、`pnpm typecheck`、`pnpm test`、`pnpm build:check` がすべて通ることを確かめてください。
 
